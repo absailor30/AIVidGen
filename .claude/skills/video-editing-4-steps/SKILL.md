@@ -1,9 +1,9 @@
 ---
-name: brand-short-ad
+name: video-editing-4-steps
 description: Make a short vertical ad (15-60 s) for the owner's own business, such as the astrology service or a game they launched. Brief, then script, then storyboard, with the owner's approval at each step; then build, QC and deliver. Use when asked for an ad, promo, Reel or Short for a product, service, app or game.
 ---
 
-# Brand short ad
+# Video editing in 4 steps
 
 Storyboard first, build second. Never render video before the owner approves the storyboard. Stop at every **STOP** and wait.
 
