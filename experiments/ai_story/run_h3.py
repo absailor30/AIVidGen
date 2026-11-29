@@ -30,7 +30,8 @@ def img(j):
     return ImageOps.exif_transpose(Image.open(j["image"])).convert("RGB") if j.get("image") else None
 
 t0 = time.time()
-need = [j for j in jobs if not os.path.exists(f"{OUT}/{j['id']}.enc.pt")]
+cached = lambda j: not j.get("force") and os.path.exists(f"{OUT}/{j['id']}.enc.pt")
+need = [j for j in jobs if not cached(j)]
 cond = None
 if need:
     cond = MiniMaxH3ConditionerBlocks().init_pipeline(REPO)
@@ -39,7 +40,7 @@ if need:
 enc = {}
 for j in jobs:
     h, w = j.get("canvas", [960, 544])
-    if os.path.exists(f"{OUT}/{j['id']}.enc.pt"):
+    if cached(j):
         enc[j["id"]] = torch.load(f"{OUT}/{j['id']}.enc.pt"); continue
     st = cond(prompt=j["prompt"], image=img(j), height=h, width=w, num_frames=frames(j.get("seconds", 5)))
     enc[j["id"]] = {"prompt_embeds": st.get("prompt_embeds").cpu(), "text_token_tags": st.get("text_token_tags"),
