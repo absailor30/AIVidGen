@@ -25,6 +25,17 @@ on:
           2026-10-30T16:30:00Z. Blank publishes immediately.
         required: false
         default: ""
+      script_path:
+        description: >-
+          Optional jobs JSON or script in that ref for the Whisper word check
+          (e.g. experiments/ai_story/jobs_the_last_chair_p3.json)
+        required: false
+        default: ""
+      skip_qc:
+        description: Post even if QC fails (use only when you have watched it)
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   publish:
@@ -46,6 +57,35 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements.txt
+
+      # QC tools come from the ref this workflow runs on, since source_ref
+      # (e.g. previews) may not carry them.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: _tools
+          sparse-checkout: experiments/ai_story/episode_tools.py
+          sparse-checkout-cone-mode: false
+
+      - name: QC
+        env:
+          VIDEO_PATH: ${{ inputs.video_path }}
+          SCRIPT_PATH: ${{ inputs.script_path }}
+          SKIP_QC: ${{ inputs.skip_qc }}
+        run: |
+          args=("$VIDEO_PATH" --json qc.json)
+          if [ -n "$SCRIPT_PATH" ]; then pip install -q faster-whisper; args+=(--script "$SCRIPT_PATH"); fi
+          if python _tools/experiments/ai_story/episode_tools.py qc "${args[@]}"; then exit 0; fi
+          if [ "$SKIP_QC" = "true" ]; then echo "::warning::QC failed; posting anyway (skip_qc)"; exit 0; fi
+          echo "::error::QC failed; nothing posted. Fix the video or re-run with skip_qc."; exit 1
+
+      - name: Upload QC report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-report
+          path: qc.json
+          if-no-files-found: ignore
 
       - name: Publish
         env:

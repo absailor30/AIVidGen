@@ -264,3 +264,18 @@ uploaded by `post_episode_parts.yml` with manifest
 - The illustrated lane has no schedule and posts unlisted. Give it a cron only
   once the look has been judged and its `story_metrics` rows can be compared
   against the short lane.
+
+## QC, per-scene regenerate, storyboard (2026-11-29)
+
+`experiments/ai_story/episode_tools.py`:
+- `qc VIDEO [--script jobs.json]`: format, A/V sync, -14 LUFS, true peak, dead
+  air, black frames, and a Whisper (faster-whisper) word diff against the quoted
+  lines in the script. Exits 1 on a hard failure. The Last Chair p3 passes (96%
+  word match; true peak -0.6 dBTP is a warning).
+- `regen JOBS --ids X [--prompt ...] [--seed N]`: writes a jobs file with only
+  those scenes, new seed, `force: true` (run_h3.py now skips its cache for
+  those), and updates the master jobs file.
+- `stitch JOBS --clips DIR --out final.mp4`: concat in jobs order, 1080x1920,
+  loudnorm -14.
+- `storyboard JOBS --stills DIR`: HTML contact sheet of first-frame stills for
+  approval before any clip is rendered.
